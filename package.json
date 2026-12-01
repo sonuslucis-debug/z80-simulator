@@ -1,0 +1,61 @@
+{
+  "name": "z80-simulator",
+  "productName": "Z80 Simulator",
+  "version": "0.1.0",
+  "description": "A small, exact Z80 machine for writing and watching real assembly.",
+  "author": {
+    "name": "Sonus Lucis",
+    "email": "sonus@sonuslucis.com"
+  },
+  "license": "MIT",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/cpu.test.js && node tests/asm.test.js && node tests/dialect.test.js",
+    "dist": "electron-builder --win portable",
+    "dist:dir": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.sonuslucis.z80simulator",
+    "productName": "Z80 Simulator",
+    "copyright": "Copyright © 2026 Sonus Lucis",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "assets/icon.png",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "Z80-Simulator-${version}-portable.exe"
+    },
+    "mac": {
+      "target": ["dmg"],
+      "icon": "build/icon.png",
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "icon": "build/icon.png",
+      "category": "Development"
+    }
+  }
+}

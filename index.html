@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Z80 Simulator — Sonus Lucis</title>
+  <link id="themeLight" rel="stylesheet" href="css/house-style-light.css">
+  <link id="themeDark" rel="stylesheet" href="css/house-style-dark.css" disabled>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand__line">
+          <span class="brand__wordmark">Z80 Simulator</span>
+          <span class="brand__suffix">MK I</span>
+        </div>
+        <span class="brand__byline">by Sonus Lucis</span>
+      </div>
+
+      <div class="header-actions">
+        <select id="exampleSelect" class="select select--header" aria-label="Example programs">
+          <option value="">Examples…</option>
+        </select>
+        <button id="loadBtn" class="btn btn--header" type="button">Load</button>
+        <button id="saveBtn" class="btn btn--header" type="button">Save</button>
+        <button id="assembleBtn" class="btn btn--header" type="button">Assemble</button>
+        <button id="baseBtn" class="btn btn--header" type="button" title="Numbers are shown in hexadecimal — click for decimal">Hex</button>
+        <button id="aboutBtn" class="btn btn--header" type="button">About</button>
+        <button id="themeBtn" class="btn btn--header" type="button" title="Switch between light and dark">Dark</button>
+      </div>
+    </header>
+
+    <main class="workspace z80-workspace">
+      <!-- ============================== MEMORY ============================== -->
+      <section class="panel mem-panel" aria-label="Memory">
+        <div class="panel__strip">
+          <span class="panel__strip-title">Memory</span>
+          <span class="panel__strip-meta" id="memMeta">64 KB</span>
+        </div>
+
+        <div class="mem-body">
+          <div class="mem-scale">
+            <span class="mem-scale__cap">0</span>
+            <input type="range" id="romSlider" class="vrange" min="0" max="64" step="1" value="8"
+                   aria-label="ROM size in kilobytes">
+            <span class="mem-scale__cap">64</span>
+          </div>
+
+          <div class="mem-stage">
+            <div class="mem-screen" id="memScreen">
+              <canvas id="memCanvas" width="128" height="512"></canvas>
+              <div class="mem-boundary" id="memBoundary"></div>
+              <div class="mem-label mem-label--rom" id="romLabel">ROM · 8 KB</div>
+              <div class="mem-label mem-label--ram" id="ramLabel">RAM · 56 KB</div>
+              <div class="mem-pc" id="memPc"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mem-foot">
+          <span class="mem-peek" id="memPeek">$0000 · 00</span>
+          <label class="choice choice--check mem-lock" title="Lock the ROM/RAM split so it cannot be dragged">
+            <input type="checkbox" id="romLock" checked>
+            <span>Lock split</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- ============================== CPU ================================ -->
+      <section class="panel cpu-panel" aria-label="Processor">
+        <div class="panel__strip">
+          <span class="panel__strip-title">Processor</span>
+          <span class="panel__strip-meta" id="busType">M1</span>
+        </div>
+
+        <div class="cpu-body">
+          <div class="chip">
+            <div class="chip__pins chip__pins--left" id="pinsLeft" aria-hidden="true"></div>
+            <div class="chip__pins chip__pins--right" id="pinsRight" aria-hidden="true"></div>
+            <div class="chip__notch" aria-hidden="true"></div>
+            <div class="chip__brand">Z80</div>
+            <div class="chip__inner">
+              <div class="chip__caption">Registers</div>
+              <div id="regList"></div>
+              <div class="chip__caption">Buses</div>
+              <div id="busList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cpu-monitor">
+          <div class="monitor monitor--flags">
+            <div class="monitor__head">
+              <span class="monitor__title">Flag register</span>
+              <span class="monitor__values">
+                <span class="reg__dec"><em>DEC</em><b id="flagFDec">0</b></span>
+                <span class="reg__hex"><em>HEX</em><b id="flagFHex">00</b></span>
+              </span>
+            </div>
+            <div class="flagreg__bits" id="flags" aria-label="Flag register bits"></div>
+          </div>
+
+          <div class="monitor monitor--stack">
+            <div class="monitor__head">
+              <span class="monitor__title">Stack</span>
+              <span class="monitor__meta" id="stackMeta">SP $FFFF</span>
+            </div>
+            <div class="stack" id="stack" aria-label="Stack contents"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== CODE =============================== -->
+      <section class="panel code-panel" aria-label="Code">
+        <div class="panel__strip">
+          <span class="panel__strip-title">Code</span>
+          <span class="panel__strip-meta" id="codeMeta">No program</span>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Code views">
+          <button class="tab is-active" type="button" data-tab="source" role="tab" aria-selected="true">Source</button>
+          <button class="tab" type="button" data-tab="listing" role="tab" aria-selected="false">Listing</button>
+          <button class="tab" type="button" data-tab="disasm" role="tab" aria-selected="false">Disassembly</button>
+          <button class="tab" type="button" data-tab="console" role="tab" aria-selected="false">Console</button>
+        </div>
+
+        <div class="asm-errors hidden" id="asmErrors"></div>
+
+        <div class="tabpanes">
+          <div class="tabpane is-active" data-pane="source">
+            <div class="pane-bar pane-bar--editor">
+              <label class="meta" for="dialectSelect">Syntax</label>
+              <select id="dialectSelect" class="select select--sm" aria-label="Assembler syntax">
+                <option value="standard">Standard Z80</option>
+                <option value="genius">Laser Genius</option>
+                <option value="gens">HiSoft Devpac (GENS)</option>
+                <option value="picturesque">Picturesque</option>
+              </select>
+              <span class="spacer"></span>
+              <span class="meta" id="dialectNote">Standard syntax</span>
+            </div>
+            <div class="editor">
+              <div class="editor__gutter" id="gutter">
+                <div class="editor__gutter-inner" id="gutterInner"></div>
+              </div>
+              <div class="editor__main">
+                <div class="editor__line" id="editorLine"></div>
+                <textarea id="source" spellcheck="false" wrap="off" autocomplete="off"
+                          autocapitalize="off" aria-label="Z80 assembly source"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabpane" data-pane="listing">
+            <div class="listing" id="listing"></div>
+          </div>
+
+          <div class="tabpane" data-pane="disasm">
+            <div class="pane-bar">
+              <span class="meta" id="disasmMeta">—</span>
+              <span class="spacer"></span>
+              <button class="btn btn--ghost btn--sm" id="disasmEntry" type="button">From entry</button>
+              <button class="btn btn--ghost btn--sm" id="disasmPc" type="button">Around PC</button>
+            </div>
+            <div class="listing" id="disasmList"></div>
+          </div>
+
+          <div class="tabpane" data-pane="console">
+            <div class="console" id="console"></div>
+          </div>
+        </div>
+
+        <div class="panel__foot code-foot">
+          <span class="status-line" id="asmStatus">Ready</span>
+          <span class="spacer"></span>
+          <button id="clearConsoleBtn" class="btn btn--ghost btn--sm" type="button">Clear console</button>
+          <button id="assembleBtn2" class="btn btn--secondary btn--sm" type="button">Assemble &amp; load</button>
+        </div>
+      </section>
+
+      <!-- ============================== CONTROL ============================ -->
+      <aside class="panel rail" aria-label="Run controls">
+        <div class="panel__strip">
+          <span class="panel__strip-title">Run</span>
+        </div>
+        <div class="rail__body">
+          <button id="runBtn" class="btn btn--primary rail__run" type="button">Run</button>
+          <button id="stepLineBtn" class="btn btn--secondary" type="button">Step line</button>
+          <button id="stepInsnBtn" class="btn btn--secondary" type="button">Step insn</button>
+          <button id="slowBtn" class="btn btn--secondary" type="button" aria-pressed="false">Slow</button>
+
+          <div class="rail__speed">
+            <input type="range" id="speedSlider" class="vrange" min="0" max="100" step="1" value="50"
+                   aria-label="Slow-mode speed">
+            <span class="meta numeric" id="speedLabel">100 IPS</span>
+          </div>
+
+          <button id="resetBtn" class="btn btn--ghost" type="button">Reset</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="app-footer">
+      <span class="status-line"><span class="dot" id="statusDot"></span> <span id="statusLine">Ready</span></span>
+      <span class="app-footer__device" id="statusDevice">Z80 · 4 MHz · 64 KB</span>
+    </footer>
+  </div>
+
+  <!-- ================================ ABOUT ============================== -->
+  <div class="backdrop hidden" id="aboutDialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="dialog">
+      <div class="dialog__head">
+        <span class="dialog__title" id="aboutTitle">Z80 Simulator</span>
+        <button class="btn btn--ghost btn--sm" id="aboutClose" type="button">Close</button>
+      </div>
+      <div class="dialog__body">
+        <p class="body">
+          A small, exact Z80 machine for writing and watching real assembly.
+          Programs are assembled locally to machine code, loaded into 64 KB of
+          memory, and executed by the simulator — nothing leaves this window.
+        </p>
+        <p class="body mt-5">
+          The memory field is one pixel per byte. ROM sits at the top of the
+          address space; drag the slider to change the split and tick
+          <strong>Lock split</strong> to fix it. ROM is always write-protected.
+          The processor panel shows every register as bits, with fixed decimal
+          and hex readouts beneath. Click any bit to toggle it while paused.
+          The flag register shows each flag's value and the full F byte, and
+          the scrollable stack window follows SP as pushes and pops happen.
+        </p>
+
+        <div class="about-section">
+          <span class="tag">Numbers</span>
+          <p class="body mt-3">
+            The <strong>Hex</strong> button in the header switches every
+            address and value readout — listing, disassembly, stack, memory
+            peek and status line — between hexadecimal and decimal. Decimal
+            values are padded with leading zeros so the columns stay aligned.
+            Registers always show both.
+          </p>
+        </div>
+
+        <div class="about-section">
+          <span class="tag">Keyboard</span>
+          <table class="shortcuts">
+            <tr><td>F5</td><td>Run / pause</td></tr>
+            <tr><td>F8</td><td>Step one assembly line</td></tr>
+            <tr><td>F10</td><td>Step one instruction</td></tr>
+            <tr><td>F9</td><td>Toggle breakpoint on the current line</td></tr>
+            <tr><td>Ctrl + Enter</td><td>Assemble and load</td></tr>
+            <tr><td>Ctrl + O</td><td>Open an assembly file</td></tr>
+            <tr><td>Ctrl + S</td><td>Save the source</td></tr>
+          </table>
+        </div>
+
+        <div class="about-section">
+          <span class="tag">Spectrum sources</span>
+          <p class="body mt-3">
+            Source written for <strong>Laser Genius</strong>,
+            <strong>HiSoft Devpac / GENS</strong> and the
+            <strong>Picturesque</strong> Editor/Assembler is accepted too.
+            Pick the syntax in the Source pane, or let the simulator detect it
+            when you open a file. Hexadecimal <code>#</code>, octal
+            <code>@</code>, bare column-1 labels,
+            <code>COND</code>/<code>ENDC</code>,
+            <code>IF</code>/<code>ELSE</code>/<code>END</code>,
+            <code>MACRO</code>, <code>DEFL</code> and <code>ENT</code> are
+            understood.
+          </p>
+        </div>
+
+        <div class="about-section">
+          <span class="tag">Notes</span>
+          <p class="body mt-3">
+            The assembler accepts standard Z80 syntax and the undocumented
+            forms too: <code>SLL</code>/<code>SLI</code>, <code>IXH</code>/<code>IXL</code>,
+            <code>IYH</code>/<code>IYL</code>, DDCB register destinations,
+            <code>IM 0/1</code>, <code>IN F,(C)</code> and <code>OUT (C),0</code>.
+          </p>
+        </div>
+
+        <div class="about-section">
+          <span class="tag">Credits</span>
+          <dl class="credits">
+            <dt>Concept, design and testing</dt>
+            <dd>Sonus Lucis</dd>
+            <dt>Programming</dt>
+            <dd>
+              DeepSeek V4.1 Flash Free — an AI agent working in
+              <a href="https://opencode.ai" target="_blank" rel="noopener">OpenCode</a>
+            </dd>
+            <dt>House style and icon</dt>
+            <dd>Sonus Lucis</dd>
+            <dt>References</dt>
+            <dd>
+              Zilog <em>Z80 CPU User Manual</em>; Sean Young,
+              <em>The Undocumented Z80 Documented</em>; the Laser Genius,
+              HiSoft Devpac and Picturesque assembler manuals
+            </dd>
+            <dt>Built with</dt>
+            <dd>Electron, HTML, CSS and plain JavaScript</dd>
+          </dl>
+          <p class="body mt-4">
+            Z80 is a trademark of Zilog, Inc. This is an independent,
+            non-commercial simulator, not affiliated with or endorsed by Zilog.
+          </p>
+        </div>
+
+        <p class="meta mt-6">Version 0.1.0 · Sonus Lucis · 2026</p>
+      </div>
+      <div class="dialog__foot">
+        <a class="btn btn--secondary" href="https://github.com/sonuslucis-debug/z80-simulator" target="_blank" rel="noopener">GitHub</a>
+        <button class="btn btn--primary" id="aboutOk" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept=".asm,.s,.z80,.txt,.inc" hidden>
+
+  <script src="js/z80.js"></script>
+  <script src="js/z80-ext.js"></script>
+  <script src="js/dialects.js"></script>
+  <script src="js/assembler-encode.js"></script>
+  <script src="js/assembler.js"></script>
+  <script src="js/disassembler.js"></script>
+  <script src="js/samples.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
