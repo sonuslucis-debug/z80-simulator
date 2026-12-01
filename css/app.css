@@ -189,6 +189,28 @@ body {
   opacity: 1;
 }
 
+.mem-pc__tag {
+  position: absolute;
+  left: 4px;
+  bottom: 5px;
+  padding: 0 4px;
+  background: var(--surface);
+  border: 1px solid var(--warning-border);
+  border-radius: 2px;
+  color: var(--warning);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  line-height: 14px;
+  pointer-events: none;
+}
+
+.mem-pc.is-top .mem-pc__tag {
+  bottom: auto;
+  top: 5px;
+}
+
 .mem-foot {
   flex: 0 0 auto;
   display: flex;
@@ -323,7 +345,7 @@ body {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  margin: 0 20px;
+  margin: 0 22px;
   padding: 26px 20px 16px;
   background: var(--surface-alt);
   border: 2px solid var(--border);
@@ -354,30 +376,30 @@ body {
 }
 
 .chip__pins--left {
-  left: -21px;
+  left: -23px;
   align-items: flex-end;
 }
 
 .chip__pins--right {
-  right: -21px;
+  right: -23px;
   align-items: flex-start;
 }
 
 .chip__pin {
-  width: 19px;
-  height: 7px;
+  width: 22px;
+  height: 14px;
   background: linear-gradient(90deg, var(--surface-raised), var(--surface-sunken));
   border: 1px solid var(--border);
 }
 
 .chip__pins--left .chip__pin {
   border-right: 0;
-  border-radius: 1px 0 0 1px;
+  border-radius: 2px 0 0 2px;
 }
 
 .chip__pins--right .chip__pin {
   border-left: 0;
-  border-radius: 0 1px 1px 0;
+  border-radius: 0 2px 2px 0;
 }
 
 .chip__brand {
@@ -1059,6 +1081,28 @@ body {
 .con-line .con-char {
   color: var(--accent-bright);
   font-weight: var(--weight-semibold);
+}
+
+/* Console dock ------------------------------------------------------------ */
+
+.console-dock {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: clamp(104px, 14vh, 156px);
+  min-height: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.console-dock__bar {
+  min-height: 26px;
+  padding: 0 var(--space-4) 0 var(--space-6);
+}
+
+.console-dock .console {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
 }
 
 /* Code foot --------------------------------------------------------------- */

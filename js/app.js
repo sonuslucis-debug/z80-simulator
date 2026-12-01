@@ -464,7 +464,10 @@
   function updateMemMarkers() {
     const visible = !!state.asm;
     memPc.classList.toggle('is-visible', visible);
-    if (visible) memPc.style.top = (state.cpu.pc / 0x10000 * 100) + '%';
+    if (visible) {
+      memPc.style.top = (state.cpu.pc / 0x10000 * 100) + '%';
+      memPc.classList.toggle('is-top', state.cpu.pc < 0x0800);
+    }
   }
 
   function updatePeek() {
@@ -744,11 +747,10 @@
     const entry = { html, kind: kind || 'io', tag: tag || 'OUT' };
     state.consoleLines.push(entry);
     if (state.consoleLines.length > 800) state.consoleLines.shift();
-    if (state.activeTab === 'console') {
-      consoleEl.appendChild(renderConsoleLine(entry));
-      while (consoleEl.childElementCount > 800) consoleEl.removeChild(consoleEl.firstChild);
-      consoleEl.scrollTop = consoleEl.scrollHeight;
-    }
+    const atBottom = consoleEl.scrollHeight - consoleEl.scrollTop - consoleEl.clientHeight < 24;
+    consoleEl.appendChild(renderConsoleLine(entry));
+    while (consoleEl.childElementCount > 800) consoleEl.removeChild(consoleEl.firstChild);
+    if (atBottom) consoleEl.scrollTop = consoleEl.scrollHeight;
   }
 
   function rebuildConsole() {
@@ -1077,9 +1079,7 @@
     document.querySelectorAll('.tabpane').forEach((p) => {
       p.classList.toggle('is-active', p.dataset.pane === name);
     });
-    if (name === 'console') {
-      rebuildConsole();
-    } else if (name === 'listing') {
+    if (name === 'listing') {
       updateListingCurrent();
       if (state.currentListingRow) scrollRowIntoView(state.currentListingRow, listingEl);
     } else if (name === 'disasm') {
@@ -1516,6 +1516,7 @@
     logConsole('Z80 Simulator ready — ' + opening.name, 'sys', 'SYS');
     setStatus('Ready · ' + opening.name, 'idle');
     setTab('source');
+    rebuildConsole();
     updateAll();
   }
 

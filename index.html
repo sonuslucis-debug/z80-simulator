@@ -56,7 +56,7 @@
               <div class="mem-boundary" id="memBoundary"></div>
               <div class="mem-label mem-label--rom" id="romLabel">ROM · 8 KB</div>
               <div class="mem-label mem-label--ram" id="ramLabel">RAM · 56 KB</div>
-              <div class="mem-pc" id="memPc"></div>
+              <div class="mem-pc" id="memPc"><span class="mem-pc__tag">PC</span></div>
             </div>
           </div>
         </div>
@@ -125,7 +125,6 @@
           <button class="tab is-active" type="button" data-tab="source" role="tab" aria-selected="true">Source</button>
           <button class="tab" type="button" data-tab="listing" role="tab" aria-selected="false">Listing</button>
           <button class="tab" type="button" data-tab="disasm" role="tab" aria-selected="false">Disassembly</button>
-          <button class="tab" type="button" data-tab="console" role="tab" aria-selected="false">Console</button>
         </div>
 
         <div class="asm-errors hidden" id="asmErrors"></div>
@@ -169,15 +168,20 @@
             <div class="listing" id="disasmList"></div>
           </div>
 
-          <div class="tabpane" data-pane="console">
-            <div class="console" id="console"></div>
+        </div>
+
+        <div class="console-dock" aria-label="Console">
+          <div class="pane-bar console-dock__bar">
+            <span class="meta">Console</span>
+            <span class="spacer"></span>
+            <button id="clearConsoleBtn" class="btn btn--ghost btn--sm" type="button">Clear</button>
           </div>
+          <div class="console" id="console"></div>
         </div>
 
         <div class="panel__foot code-foot">
           <span class="status-line" id="asmStatus">Ready</span>
           <span class="spacer"></span>
-          <button id="clearConsoleBtn" class="btn btn--ghost btn--sm" type="button">Clear console</button>
           <button id="assembleBtn2" class="btn btn--secondary btn--sm" type="button">Assemble &amp; load</button>
         </div>
       </section>
