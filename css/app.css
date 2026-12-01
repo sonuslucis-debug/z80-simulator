@@ -1210,6 +1210,14 @@ body {
    Responsive fallbacks
    -------------------------------------------------------------------------- */
 
+@media (max-width: 1320px) {
+  .tab {
+    padding: 0 10px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+}
+
 @media (max-width: 1180px) {
   .workspace.z80-workspace {
     grid-template-columns: 240px minmax(340px, 368px) minmax(300px, 1fr) 110px;
@@ -1222,10 +1230,18 @@ body {
   }
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1120px) {
+  .tab {
+    padding: 0 7px;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+}
+
+@media (max-width: 1040px) {
   .workspace.z80-workspace {
     grid-template-columns: 220px 330px minmax(300px, 1fr) 106px;
-    min-width: 984px;
+    min-width: 1034px;
     overflow-x: auto;
     overflow-y: hidden;
   }
