@@ -132,7 +132,6 @@
     gutterEls: [],
     consoleLines: [],
     ignoreBpAt: -1,
-    writeFlash: new Float32Array(0x10000),
     palette: null,
     img: null,
     hoverAddr: -1,
@@ -189,7 +188,6 @@
     const bg = dark ? [12, 30, 45] : [230, 235, 240];
     const ram = dark ? [74, 154, 212] : [46, 109, 164];
     const rom = dark ? [95, 123, 145] : [138, 154, 168];
-    const flash = dark ? [215, 164, 90] : [176, 116, 26];
     const ramLut = new Array(256);
     const romLut = new Array(256);
     for (let v = 0; v < 256; v++) {
@@ -197,7 +195,7 @@
       ramLut[v] = blend(bg, ram, t);
       romLut[v] = blend(bg, rom, t);
     }
-    state.palette = { bg, ram, rom, flash, ramLut, romLut };
+    state.palette = { bg, ram, rom, ramLut, romLut };
   }
 
   function setTheme(theme, persist) {
@@ -416,27 +414,11 @@
     if (!state.img) state.img = memCtx.createImageData(128, 512);
     const data = state.img.data;
     const p = state.palette;
-    const now = performance.now();
     const romBytes = state.romSize;
-    const flash = p.flash;
 
     for (let addr = 0; addr < 0x10000; addr++) {
       const v = state.mem[addr];
-      let c = addr < romBytes ? p.romLut[v] : p.ramLut[v];
-      const w = state.writeFlash[addr];
-      if (w) {
-        const age = now - w;
-        if (age < 650) {
-          const k = 1 - age / 650;
-          c = [
-            c[0] + (flash[0] - c[0]) * k,
-            c[1] + (flash[1] - c[1]) * k,
-            c[2] + (flash[2] - c[2]) * k
-          ];
-        } else {
-          state.writeFlash[addr] = 0;
-        }
-      }
+      const c = addr < romBytes ? p.romLut[v] : p.ramLut[v];
       const o = addr * 4;
       data[o] = c[0];
       data[o + 1] = c[1];
@@ -785,7 +767,6 @@
     for (const seg of res.segments) state.mem.set(seg.bytes, seg.start);
     state.initialImage = state.mem.slice();
     state.entry = res.entry;
-    state.writeFlash.fill(0);
     state.romWarned = false;
     state.listingRows = null;
     state.disasmRows = null;
@@ -825,7 +806,6 @@
     state.cpu.reset();
     state.cpu.pc = state.entry & 0xFFFF;
     state.cpu.sp = 0xFFFF;
-    state.writeFlash.fill(0);
     state.ignoreBpAt = -1;
     state.romWarned = false;
     state.currentLine = -1;
@@ -1467,13 +1447,7 @@
     buildChip();
     state.cpu = new Z80(state.mem);
 
-    // Record writes for the memory flash, and warn once if ROM blocks a write.
-    const origWr = state.cpu.wr.bind(state.cpu);
-    state.cpu.wr = function (addr, val) {
-      const a = addr & 0xFFFF;
-      origWr(a, val);
-      if (a >= state.cpu.romSize) state.writeFlash[a] = performance.now();
-    };
+    // Warn once if the program tries to write into ROM.
     state.cpu.onBlockedWrite = (addr) => {
       if (!state.romWarned) {
         state.romWarned = true;

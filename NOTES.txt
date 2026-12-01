@@ -1,0 +1,24 @@
+	Label the PC marker on the left
+
+Add Peek and Poke
+
+	Colour the flag register more contrasty
+
+	Move the console window underneath the code window
+
+	Widen the z80 pins!
+
+Make a Hex editor style zoom window with editing facilities
+
+Use a different highlight colour
+
+Style the ROM/RAM and Speed sliders in keeping with CSS styles
+
+Loose small 'close' in about dialog
+
+
+BUG: When running full speed, memory area gets filled with highlight colour. Possibly get rid of highlight.
+
+
+Dispense with PC, add zoom to cursor to show memory and mark PC, SP etc. inside.
+
