@@ -1245,7 +1245,6 @@
       setNumBase(state.numBase === 'hex' ? 'dec' : 'hex', { announce: true });
     });
 
-    $('assembleBtn').addEventListener('click', () => assembleAndLoad());
     $('assembleBtn2').addEventListener('click', () => assembleAndLoad());
     $('loadBtn').addEventListener('click', openSourceDialog);
     $('saveBtn').addEventListener('click', saveSource);
