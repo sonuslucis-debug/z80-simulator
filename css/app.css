@@ -263,6 +263,335 @@ html[data-theme="dark"] {
   height: 14px;
 }
 
+.mem-edit {
+  min-height: 0;
+  padding: 0 var(--space-3);
+  font-size: 10.5px;
+  line-height: 18px;
+}
+
+/* ---- hover lens ---------------------------------------------------------- */
+
+.mem-lens {
+  position: fixed;
+  z-index: 70;
+  display: none;
+  padding: 6px 8px 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.mem-lens.is-open {
+  display: block;
+}
+
+.mem-lens__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mem-lens__addr {
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+}
+
+.mem-lens__region {
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.mem-lens__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mem-lens__rowaddr {
+  color: var(--text-dim);
+}
+
+.mem-lens__bytes {
+  display: flex;
+  gap: 3px;
+}
+
+.mem-lens__byte {
+  display: inline-block;
+  width: 2.5ch;
+  text-align: center;
+  border-radius: 1px;
+}
+
+.mem-lens.is-dec .mem-lens__byte {
+  width: 3.5ch;
+}
+
+.mem-lens__byte.is-pc {
+  color: var(--marker-pc);
+  font-weight: var(--weight-bold);
+}
+
+.mem-lens__byte.is-hot {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.mem-lens__byte.is-hot.is-pc {
+  background: var(--marker-pc);
+}
+
+.mem-lens__ascii {
+  color: var(--text-muted);
+}
+
+.mem-lens__ascii .is-hot {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.mem-lens__split {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0;
+  font-size: 8.5px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--marker-divider);
+}
+
+.mem-lens__split::before,
+.mem-lens__split::after {
+  content: "";
+  flex: 1 1 auto;
+  border-top: 1px dashed var(--marker-divider);
+}
+
+.mem-lens__hint {
+  margin-top: 4px;
+  padding-top: 3px;
+  border-top: 1px solid var(--border);
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+/* ---- full memory editor -------------------------------------------------- */
+
+.hex-dialog {
+  width: min(820px, calc(100vw - 32px));
+  height: min(660px, calc(100vh - 64px));
+}
+
+.hex-dialog .dialog__head {
+  gap: var(--space-4);
+}
+
+.hex-legend {
+  flex: 1 1 auto;
+  font-size: 10.5px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hex-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hex-goto {
+  width: 8.5ch;
+  height: 26px;
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hex-goto:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.hex-cols {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 14px 5px 16px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.hex-cols .hex-cell {
+  cursor: default;
+}
+
+.hex-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface-sunken);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  outline: none;
+}
+
+.hex-scroll:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.hex-inner {
+  position: relative;
+  min-width: max-content;
+}
+
+.hex-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px 0 16px;
+}
+
+.hex-row.is-rom {
+  background: var(--surface-alt);
+}
+
+.hex-row.is-boundary {
+  border-top: 1px dashed var(--marker-divider);
+}
+
+.hex-row.has-pc::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  bottom: 3px;
+  width: 3px;
+  background: var(--marker-pc);
+}
+
+.hex-addr {
+  flex: 0 0 5.6ch;
+  color: var(--text-dim);
+}
+
+.hex-row.has-pc .hex-addr {
+  color: var(--marker-pc);
+  font-weight: var(--weight-bold);
+}
+
+.hex-bytes {
+  display: flex;
+  gap: 2px;
+}
+
+.hex-cell {
+  display: inline-block;
+  width: 2.5ch;
+  text-align: center;
+  border-radius: 1px;
+  cursor: pointer;
+}
+
+.hex-dialog.is-dec .hex-cell {
+  width: 3.5ch;
+}
+
+.hex-cell.is-pc {
+  color: var(--marker-pc);
+  font-weight: var(--weight-bold);
+}
+
+.hex-cell.is-sel {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.hex-cell.is-sel.is-pc {
+  box-shadow: inset 0 0 0 1px var(--marker-pc);
+}
+
+.hex-ascii {
+  flex: 0 0 16.5ch;
+  color: var(--text-muted);
+  white-space: pre;
+}
+
+.hex-ascii .is-sel {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.hex-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-6);
+  background: var(--surface-alt);
+  border-top: 1px solid var(--border);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.hex-status {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hex-status.is-error {
+  color: var(--danger);
+}
+
+.hex-hint {
+  white-space: nowrap;
+}
+
 .vrange:disabled {
   opacity: 0.4;
   cursor: not-allowed;

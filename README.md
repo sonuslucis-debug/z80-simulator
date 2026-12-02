@@ -19,7 +19,9 @@ the desktop by [Sonus Lucis](https://github.com/sonuslucis-debug).
   hex readouts, the flag register, the address and data buses, and a
   scrollable stack window that follows SP.
 - Draws the whole address space as a one-pixel-per-byte field, with an
-  adjustable (and lockable) ROM/RAM split.
+  adjustable (and lockable) ROM/RAM split. Hovering magnifies the surrounding
+  bytes in a hex-editor lens; clicking opens a full byte editor with live hex
+  or decimal entry.
 - Runs at full speed, at a settable slow speed, or one assembly line at a
   time, with breakpoints and a disassembly view.
 - Switches every address and value readout between hexadecimal and

@@ -83,6 +83,15 @@
   const memBoundary = $('memBoundary');
   const romLabel = $('romLabel');
   const ramLabel = $('ramLabel');
+  const memLens = $('memLens');
+  const hexDialog = $('hexDialog');
+  const hexShell = $('hexShell');
+  const hexScroll = $('hexScroll');
+  const hexInner = $('hexInner');
+  const hexStatus = $('hexStatus');
+  const hexLegend = $('hexLegend');
+  const hexGoto = $('hexGoto');
+  const hexColBytes = $('hexColBytes');
   const themeBtn = $('themeBtn');
   const baseBtn = $('baseBtn');
   const exampleSelect = $('exampleSelect');
@@ -135,7 +144,17 @@
     palette: null,
     img: null,
     hoverAddr: -1,
-    pinnedAddr: -1,
+    lastHoverAddr: -1,
+    pointerX: 0,
+    pointerY: 0,
+    lensVisible: false,
+    lensStamp: 0,
+    hexOpen: false,
+    hexSel: -1,
+    hexPending: '',
+    hexWrote: false,
+    hexRangeStart: -1,
+    hexRangeEnd: -1,
     raf: 0,
     lastTs: 0,
     slowAcc: 0,
@@ -230,6 +249,12 @@
     if (state.asm) {
       rebuildListing();
       rebuildDisasm(state.disasm && state.disasm.length ? state.disasm[0].address : state.asm.entry);
+    }
+    if (state.hexOpen) {
+      state.hexRangeStart = -1;
+      updateHexGoto();
+      renderHex(true);
+      hexStatusFor(state.hexSel);
     }
     updateAll();
     if (o.announce) setStatus('Numbers in ' + (state.numBase === 'dec' ? 'decimal' : 'hexadecimal'), 'idle');
@@ -441,6 +466,11 @@
     romLabel.style.display = state.romKB > 0 ? '' : 'none';
     ramLabel.style.display = ramKB > 0 ? '' : 'none';
     $('memMeta').textContent = state.romKB + ' / ' + ramKB + ' KB';
+    updateHexLegend();
+    if (state.hexOpen) {
+      state.hexRangeStart = -1;
+      renderHex(true);
+    }
   }
 
   function updateMemMarkers() {
@@ -453,7 +483,7 @@
   }
 
   function updatePeek() {
-    const addr = state.pinnedAddr >= 0 ? state.pinnedAddr : state.hoverAddr;
+    const addr = state.hoverAddr;
     if (addr < 0) {
       memPeek.textContent = state.numBase === 'dec' ? '----- · ---' : '$---- · --';
       return;
@@ -469,6 +499,398 @@
     const x = clamp(Math.floor((e.clientX - rect.left) / rect.width * 128), 0, 127);
     const y = clamp(Math.floor((e.clientY - rect.top) / rect.height * 512), 0, 511);
     return y * 128 + x;
+  }
+
+  /* ---- hover lens ------------------------------------------------------- */
+  const LENS_COLS = 8;
+  const LENS_ROWS = 5;
+  const HEX_COLS = 16;
+  const HEX_ROWS = 0x1000;
+  const HEX_ROW_H = 20;
+
+  const cellByte = (v) => state.numBase === 'dec'
+    ? String(v & 0xFF).padStart(3, '0')
+    : (v & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+
+  const cellAddr = (v) => state.numBase === 'dec'
+    ? String(v & 0xFFFF).padStart(5, '0')
+    : (v & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+
+  const printableChar = (v) => (v >= 32 && v < 127) ? String.fromCharCode(v) : '.';
+
+  function regionOf(addr) {
+    return addr < state.romSize ? 'ROM' : 'RAM';
+  }
+
+  function hideLens() {
+    if (!state.lensVisible) return;
+    state.lensVisible = false;
+    memLens.classList.remove('is-open');
+  }
+
+  function buildLens() {
+    const hot = state.hoverAddr;
+    if (hot < 0) { hideLens(); return; }
+    const firstRow = clamp((hot >> 3) - 2, 0, (0x10000 >> 3) - LENS_ROWS);
+    const first = firstRow * LENS_COLS;
+    const pc = state.cpu ? state.cpu.pc : -1;
+    const romAt = state.romSize;
+    const parts = [
+      '<div class="mem-lens__head">' +
+        '<span class="mem-lens__addr">' + fmtAddr(hot) + ' · ' + fmtByte(state.mem[hot]) + '</span>' +
+        '<span class="mem-lens__region">' + regionOf(hot) + '</span>' +
+      '</div>'
+    ];
+
+    for (let r = 0; r < LENS_ROWS; r++) {
+      const base = first + r * LENS_COLS;
+      if (romAt > 0 && romAt < 0x10000 && base === romAt) {
+        parts.push('<div class="mem-lens__split"><span>ROM / RAM</span></div>');
+      }
+      const bytes = [];
+      let ascii = '';
+      for (let i = 0; i < LENS_COLS; i++) {
+        const a = base + i;
+        const v = state.mem[a];
+        let cls = 'mem-lens__byte';
+        if (a === pc) cls += ' is-pc';
+        if (a === hot) cls += ' is-hot';
+        bytes.push('<span class="' + cls + '">' + cellByte(v) + '</span>');
+        ascii += '<span' + (a === hot ? ' class="is-hot"' : '') + '>' + escapeHtml(printableChar(v)) + '</span>';
+      }
+      parts.push(
+        '<div class="mem-lens__row">' +
+          '<span class="mem-lens__rowaddr">' + cellAddr(base) + '</span>' +
+          '<span class="mem-lens__bytes">' + bytes.join('') + '</span>' +
+          '<span class="mem-lens__ascii">' + ascii + '</span>' +
+        '</div>'
+      );
+    }
+
+    parts.push('<div class="mem-lens__hint">Click to open the memory editor</div>');
+
+    memLens.innerHTML = parts.join('');
+    memLens.classList.toggle('is-dec', state.numBase === 'dec');
+  }
+
+  function placeLens(x, y) {
+    const r = memLens.getBoundingClientRect();
+    const pad = 16;
+    let left = x + pad;
+    let top = y + pad;
+    if (left + r.width > window.innerWidth - 8) left = x - r.width - pad;
+    if (top + r.height > window.innerHeight - 8) top = y - r.height - pad;
+    memLens.style.left = Math.max(8, left) + 'px';
+    memLens.style.top = Math.max(8, top) + 'px';
+  }
+
+  function showLens() {
+    if (state.hexOpen || state.hoverAddr < 0) { hideLens(); return; }
+    if (!state.lensVisible) {
+      state.lensVisible = true;
+      memLens.classList.add('is-open');
+    }
+    buildLens();
+    placeLens(state.pointerX, state.pointerY);
+  }
+
+  function updateLens() {
+    if (!state.lensVisible || state.hexOpen || state.hoverAddr < 0) return;
+    const now = performance.now();
+    if (now - state.lensStamp < 90) return;
+    state.lensStamp = now;
+    buildLens();
+    placeLens(state.pointerX, state.pointerY);
+  }
+
+  /* ---- full memory editor ----------------------------------------------- */
+  function updateHexLegend() {
+    hexLegend.textContent = 'ROM ' + state.romKB + ' KB · RAM ' + (64 - state.romKB) + ' KB';
+  }
+
+  function updateHexGoto() {
+    hexGoto.placeholder = state.numBase === 'dec' ? '32768' : '$8000';
+  }
+
+  function buildHexCols() {
+    let out = '';
+    for (let i = 0; i < HEX_COLS; i++) {
+      out += '<span class="hex-cell">' + i.toString(16).toUpperCase().padStart(2, '0') + '</span>';
+    }
+    hexColBytes.innerHTML = out;
+  }
+
+  function setHexStatus(text, error) {
+    hexStatus.textContent = text;
+    hexStatus.classList.toggle('is-error', !!error);
+  }
+
+  function hexStatusFor(addr) {
+    if (addr < 0) {
+      setHexStatus('Click a byte, then type its value.');
+      return;
+    }
+    const v = state.mem[addr];
+    const ch = (v >= 32 && v < 127) ? " · '" + String.fromCharCode(v) + "'" : '';
+    const rom = addr < state.romSize ? ' · write-protected' : '';
+    setHexStatus(fmtAddr(addr) + ' · ' + fmtByte(v) + ch + ' · ' + regionOf(addr) + rom);
+  }
+
+  function renderHex(force) {
+    if (!state.hexOpen) return;
+    hexShell.classList.toggle('is-dec', state.numBase === 'dec');
+    const viewH = hexScroll.clientHeight || 400;
+    const first = clamp(Math.floor(hexScroll.scrollTop / HEX_ROW_H) - 3, 0, HEX_ROWS - 1);
+    const last = clamp(Math.ceil((hexScroll.scrollTop + viewH) / HEX_ROW_H) + 3, 0, HEX_ROWS);
+    if (!force && first === state.hexRangeStart && last === state.hexRangeEnd) return;
+    state.hexRangeStart = first;
+    state.hexRangeEnd = last;
+
+    const sel = state.hexSel;
+    const pc = state.cpu ? state.cpu.pc : -1;
+    const romSize = state.romSize;
+    const dec = state.numBase === 'dec';
+    const pending = state.hexPending;
+    const parts = [];
+
+    for (let row = first; row < last; row++) {
+      const base = row * HEX_COLS;
+      let cls = 'hex-row';
+      if (base < romSize) cls += ' is-rom';
+      if (pc >= base && pc < base + HEX_COLS) cls += ' has-pc';
+      if (romSize > 0 && romSize < 0x10000 && base === romSize) cls += ' is-boundary';
+
+      const cells = [];
+      let ascii = '';
+      for (let i = 0; i < HEX_COLS; i++) {
+        const a = base + i;
+        const v = state.mem[a];
+        let c = 'hex-cell';
+        if (a === pc) c += ' is-pc';
+        if (a === sel) c += ' is-sel';
+        let text = cellByte(v);
+        if (a === sel && pending) text = dec ? (pending + '___').slice(0, 3) : text;
+        cells.push('<span class="' + c + '" data-addr="' + a + '">' + text + '</span>');
+        ascii += '<span' + (a === sel ? ' class="is-sel"' : '') + '>' + escapeHtml(printableChar(v)) + '</span>';
+      }
+
+      parts.push(
+        '<div class="' + cls + '" data-row="' + row + '" style="top:' + (row * HEX_ROW_H) + 'px">' +
+          '<span class="hex-addr">' + cellAddr(base) + '</span>' +
+          '<span class="hex-bytes">' + cells.join('') + '</span>' +
+          '<span class="hex-ascii">' + ascii + '</span>' +
+        '</div>'
+      );
+    }
+
+    hexInner.innerHTML = parts.join('');
+  }
+
+  function scrollHexIntoView(addr) {
+    const row = addr >> 4;
+    const top = row * HEX_ROW_H;
+    const viewTop = hexScroll.scrollTop;
+    const viewH = hexScroll.clientHeight;
+    if (top < viewTop) {
+      hexScroll.scrollTop = Math.max(0, top - HEX_ROW_H);
+    } else if (top + HEX_ROW_H > viewTop + viewH) {
+      const rows = Math.max(1, Math.floor(viewH / HEX_ROW_H));
+      hexScroll.scrollTop = Math.max(0, (row - rows + 2) * HEX_ROW_H);
+    }
+  }
+
+  function selectHex(addr, reveal) {
+    state.hexSel = addr & 0xFFFF;
+    state.hexPending = '';
+    if (reveal) scrollHexIntoView(state.hexSel);
+    renderHex(true);
+    hexStatusFor(state.hexSel);
+  }
+
+  function openHexEditor(addr) {
+    if (state.running) pauseRun('Paused');
+    state.hexOpen = true;
+    state.hexWrote = false;
+    state.hexPending = '';
+    state.hexSel = (addr == null || addr < 0)
+      ? (state.cpu ? state.cpu.pc : 0)
+      : (addr & 0xFFFF);
+    hideLens();
+    updateHexLegend();
+    updateHexGoto();
+    buildHexCols();
+    hexDialog.classList.remove('hidden');
+    hexInner.style.height = (HEX_ROWS * HEX_ROW_H) + 'px';
+    state.hexRangeStart = -1;
+    const viewH = hexScroll.clientHeight || 400;
+    const rows = Math.max(1, Math.floor(viewH / HEX_ROW_H));
+    const row = state.hexSel >> 4;
+    const target = (row - Math.floor(rows / 2)) * HEX_ROW_H;
+    hexScroll.scrollTop = clamp(target, 0, HEX_ROWS * HEX_ROW_H - viewH);
+    renderHex(true);
+    hexStatusFor(state.hexSel);
+    hexScroll.focus();
+    setStatus('Memory editor — click a byte and type', 'idle');
+  }
+
+  function closeHexEditor() {
+    if (!state.hexOpen) return;
+    state.hexOpen = false;
+    state.hexPending = '';
+    hexDialog.classList.add('hidden');
+    state.hexRangeStart = -1;
+    if (state.hexWrote) {
+      state.memDirty = true;
+      drawMemory();
+      if (state.asm) {
+        rebuildDisasm(state.disasm && state.disasm.length ? state.disasm[0].address : state.asm.entry);
+      }
+      state.hexWrote = false;
+    }
+    updatePeek();
+    $('hexOpenBtn').focus();
+    setStatus('Memory editor closed — edits kept until you reassemble', 'idle');
+  }
+
+  function hexWrite(addr, value) {
+    if (addr < state.romSize) {
+      setHexStatus('ROM is write-protected at ' + fmtAddr(addr), true);
+      return false;
+    }
+    state.mem[addr] = value & 0xFF;
+    if (state.initialImage) state.initialImage[addr] = value & 0xFF;
+    state.memDirty = true;
+    state.hexWrote = true;
+    return true;
+  }
+
+  function advanceHex() {
+    state.hexPending = '';
+    if (state.hexSel < 0xFFFF) state.hexSel++;
+    scrollHexIntoView(state.hexSel);
+    renderHex(true);
+    hexStatusFor(state.hexSel);
+  }
+
+  function hexDigit(ch) {
+    const addr = state.hexSel;
+    if (addr < 0) return;
+
+    if (state.numBase === 'dec') {
+      let buf = (state.hexPending + ch).slice(-3);
+      state.hexPending = buf;
+      if (buf.length < 3) {
+        renderHex(true);
+        setHexStatus('Typing ' + buf.padEnd(3, '_') + ' at ' + fmtAddr(addr) + ' — Enter accepts');
+        return;
+      }
+      const n = Number(buf);
+      if (n > 255) {
+        state.hexPending = buf.slice(0, 2);
+        renderHex(true);
+        setHexStatus('Decimal bytes run 000–255 — Enter accepts ' + state.hexPending, true);
+        return;
+      }
+      if (!hexWrite(addr, n)) { state.hexPending = ''; renderHex(true); return; }
+      advanceHex();
+      return;
+    }
+
+    const v = state.mem[addr];
+    if (!state.hexPending) {
+      if (!hexWrite(addr, (parseInt(ch, 16) << 4) | (v & 0x0F))) return;
+      state.hexPending = ch;
+      renderHex(true);
+      hexStatusFor(addr);
+      return;
+    }
+    if (!hexWrite(addr, (v & 0xF0) | parseInt(ch, 16))) {
+      state.hexPending = '';
+      renderHex(true);
+      return;
+    }
+    advanceHex();
+  }
+
+  function commitHexPending() {
+    if (!state.hexPending) return;
+    const addr = state.hexSel;
+    if (addr < 0) return;
+    if (state.numBase === 'dec') {
+      const n = clamp(Number(state.hexPending || '0'), 0, 255);
+      if (!hexWrite(addr, n)) { state.hexPending = ''; renderHex(true); return; }
+    }
+    advanceHex();
+  }
+
+  function hexGotoAddress() {
+    const raw = hexGoto.value.trim();
+    if (!raw) return;
+    const dec = state.numBase === 'dec';
+    let v = NaN;
+    if (dec) {
+      if (/^\d{1,5}$/.test(raw)) v = Number(raw);
+    } else {
+      const h = raw.replace(/^\$/, '').replace(/^0x/i, '');
+      if (/^[0-9a-f]{1,4}$/i.test(h)) v = parseInt(h, 16);
+    }
+    if (!Number.isFinite(v) || v < 0 || v > 0xFFFF) {
+      setHexStatus(dec ? 'Enter a decimal address from 0 to 65535'
+                       : 'Enter a hex address from $0000 to $FFFF', true);
+      return;
+    }
+    hexGoto.value = '';
+    selectHex(v, true);
+    hexScroll.focus();
+  }
+
+  function hexKey(e) {
+    if (!state.hexOpen) return;
+    const sel = state.hexSel;
+    const key = e.key;
+
+    if (key === 'Escape') {
+      e.preventDefault();
+      closeHexEditor();
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown' ||
+        key === 'PageUp' || key === 'PageDown' || key === 'Home' || key === 'End') {
+      e.preventDefault();
+      let next = sel;
+      if (key === 'ArrowLeft') next = sel - 1;
+      else if (key === 'ArrowRight') next = sel + 1;
+      else if (key === 'ArrowUp') next = sel - HEX_COLS;
+      else if (key === 'ArrowDown') next = sel + HEX_COLS;
+      else if (key === 'PageUp') next = sel - HEX_COLS * 16;
+      else if (key === 'PageDown') next = sel + HEX_COLS * 16;
+      else if (key === 'Home') next = (e.ctrlKey || e.metaKey) ? 0 : sel & ~(HEX_COLS - 1);
+      else if (key === 'End') next = (e.ctrlKey || e.metaKey) ? 0xFFFF : sel | (HEX_COLS - 1);
+      selectHex(clamp(next, 0, 0xFFFF), true);
+      return;
+    }
+    if (key === 'Enter') {
+      e.preventDefault();
+      commitHexPending();
+      return;
+    }
+    if (key === 'Tab') {
+      e.preventDefault();
+      selectHex(clamp(sel + 1, 0, 0xFFFF), true);
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (state.numBase === 'dec') {
+      if (!/^[0-9]$/.test(key)) return;
+      e.preventDefault();
+      hexDigit(key);
+    } else {
+      if (!/^[0-9a-fA-F]$/.test(key)) return;
+      e.preventDefault();
+      hexDigit(key.toUpperCase());
+    }
   }
 
   /* ---- editor ---------------------------------------------------------- */
@@ -1017,6 +1439,7 @@
     updateFooter();
     updateStack();
     updatePeek();
+    updateLens();
     if (forceMem || state.running || state.memDirty) drawMemory();
   }
 
@@ -1313,17 +1736,54 @@
 
     memScreen.addEventListener('mousemove', (e) => {
       state.hoverAddr = addrFromPointer(e);
+      state.pointerX = e.clientX;
+      state.pointerY = e.clientY;
+      if (state.hoverAddr >= 0) state.lastHoverAddr = state.hoverAddr;
       updatePeek();
+      showLens();
     });
     memScreen.addEventListener('mouseleave', () => {
       state.hoverAddr = -1;
+      hideLens();
       updatePeek();
     });
     memScreen.addEventListener('click', (e) => {
       const addr = addrFromPointer(e);
       if (addr < 0) return;
-      state.pinnedAddr = state.pinnedAddr === addr ? -1 : addr;
-      updatePeek();
+      openHexEditor(addr);
+    });
+
+    $('hexOpenBtn').addEventListener('click', () => {
+      openHexEditor(state.lastHoverAddr >= 0 ? state.lastHoverAddr : state.cpu.pc);
+    });
+    $('hexCloseBtn').addEventListener('click', closeHexEditor);
+    $('hexPcBtn').addEventListener('click', () => {
+      if (!state.hexOpen) return;
+      selectHex(state.cpu.pc, true);
+      hexScroll.focus();
+    });
+    $('hexGoBtn').addEventListener('click', hexGotoAddress);
+    hexGoto.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      e.stopPropagation();
+      hexGotoAddress();
+    });
+    hexDialog.addEventListener('mousedown', (e) => {
+      if (e.target === hexDialog) closeHexEditor();
+    });
+    hexShell.addEventListener('keydown', hexKey);
+    hexScroll.addEventListener('scroll', () => renderHex(false));
+    hexInner.addEventListener('mousedown', (e) => {
+      const cell = e.target.closest('.hex-cell');
+      if (!cell) return;
+      e.preventDefault();
+      selectHex(Number(cell.dataset.addr), false);
+      hexScroll.focus();
+    });
+    window.addEventListener('resize', () => {
+      if (state.hexOpen) renderHex(true);
+      if (state.lensVisible) placeLens(state.pointerX, state.pointerY);
     });
 
     $('regList').addEventListener('click', (e) => {
@@ -1378,6 +1838,14 @@
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
+      if (state.hexOpen) {
+        const mod = e.ctrlKey || e.metaKey;
+        if (e.key === 'F5' || e.key === 'F8' || e.key === 'F9' || e.key === 'F10' ||
+            (mod && (e.key === 'o' || e.key === 'O' || e.key === 's' || e.key === 'S' || e.key === 'Enter'))) {
+          e.preventDefault();
+        }
+        return;
+      }
       const mod = e.ctrlKey || e.metaKey;
       if (e.key === 'F5') {
         e.preventDefault();

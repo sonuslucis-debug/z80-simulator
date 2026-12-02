@@ -59,12 +59,15 @@
               <div class="mem-label mem-label--rom" id="romLabel">ROM · 8 KB</div>
               <div class="mem-label mem-label--ram" id="ramLabel">RAM · 56 KB</div>
             </div>
+            <div class="mem-lens" id="memLens" aria-hidden="true"></div>
             <div class="mem-pc" id="memPc"><span class="mem-pc__tag">PC</span></div>
           </div>
         </div>
 
         <div class="mem-foot">
           <span class="mem-peek" id="memPeek">$0000 · 00</span>
+          <button class="btn btn--ghost btn--sm mem-edit" id="hexOpenBtn" type="button"
+                  title="Open the memory editor">Edit</button>
           <label class="choice choice--check mem-lock" title="Lock the ROM/RAM split so it cannot be dragged">
             <input type="checkbox" id="romLock" checked>
             <span>Lock split</span>
@@ -243,9 +246,23 @@
           <p class="body mt-3">
             The <strong>Hex</strong> button in the header switches every
             address and value readout — listing, disassembly, stack, memory
-            peek and status line — between hexadecimal and decimal. Decimal
-            values are padded with leading zeros so the columns stay aligned.
-            Registers always show both.
+            peek, memory editor and status line — between hexadecimal and
+            decimal. Decimal values are padded with leading zeros so the
+            columns stay aligned. Registers always show both.
+          </p>
+        </div>
+
+        <div class="about-section">
+          <span class="tag">Memory editor</span>
+          <p class="body mt-3">
+            Hover over the memory field for a magnified view of the surrounding
+            bytes, with the program counter and the ROM/RAM divide marked.
+            Click any byte to open the full editor. Select a byte and type its
+            value — two hex digits, or three decimal digits when the readout is
+            decimal. Arrow keys move, Page Up and Page Down jump sixteen rows,
+            Home and End move along a row, and <strong>Go to PC</strong>
+            follows the program counter. ROM is read-only. Edits persist until
+            you reassemble the source.
           </p>
         </div>
 
@@ -325,6 +342,37 @@
   </div>
 
   <input type="file" id="fileInput" accept=".asm,.s,.z80,.txt,.inc" hidden>
+
+  <!-- ============================= HEX EDITOR ============================ -->
+  <div class="backdrop hidden" id="hexDialog" role="dialog" aria-modal="true" aria-labelledby="hexTitle">
+    <div class="dialog hex-dialog" id="hexShell">
+      <div class="dialog__head">
+        <span class="dialog__title" id="hexTitle">Memory editor</span>
+        <span class="hex-legend" id="hexLegend">ROM 8 KB · RAM 56 KB</span>
+        <div class="hex-actions">
+          <input class="hex-goto" id="hexGoto" type="text" spellcheck="false"
+                 aria-label="Address to go to" placeholder="$8000">
+          <button class="btn btn--secondary btn--sm" id="hexGoBtn" type="button">Go</button>
+          <button class="btn btn--secondary btn--sm" id="hexPcBtn" type="button"
+                  title="Jump to the program counter">Go to PC</button>
+          <button class="btn btn--ghost btn--sm" id="hexCloseBtn" type="button">Close</button>
+        </div>
+      </div>
+      <div class="hex-cols" aria-hidden="true">
+        <span class="hex-addr">Addr</span>
+        <span class="hex-bytes" id="hexColBytes"></span>
+        <span class="hex-ascii">ASCII</span>
+      </div>
+      <div class="hex-scroll" id="hexScroll" tabindex="0" role="grid"
+           aria-label="Memory contents. Click a byte and type its value.">
+        <div class="hex-inner" id="hexInner"></div>
+      </div>
+      <div class="hex-foot">
+        <span class="hex-status" id="hexStatus">Click a byte, then type its value.</span>
+        <span class="hex-hint" id="hexHint">Arrows move · Esc closes</span>
+      </div>
+    </div>
+  </div>
 
   <script src="js/z80.js"></script>
   <script src="js/z80-ext.js"></script>
