@@ -47,6 +47,26 @@ html[data-theme="dark"] {
   margin-left: auto;
 }
 
+.brand__byline a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+.brand__byline a:hover {
+  color: var(--header-ink);
+  text-decoration-color: currentColor;
+}
+
+.brand__byline a:focus-visible {
+  outline: 1px solid var(--header-ink);
+  outline-offset: 3px;
+  border-radius: 1px;
+}
+
 .app {
   height: 100vh;
   min-height: 0;
@@ -597,13 +617,19 @@ html[data-theme="dark"] {
   cursor: not-allowed;
 }
 
+/* The ROM split reads top-to-bottom: 0 KB at the top, 64 KB at the bottom,
+   so the handle lines up with the ROM/RAM divider in the memory field. */
+#romSlider {
+  direction: ltr;
+}
+
 /* --------------------------------------------------------------------------
    Vertical range controls (ROM split and slow speed)
    -------------------------------------------------------------------------- */
 
 .vrange {
   appearance: none;
-  -webkit-appearance: slider-vertical;
+  -webkit-appearance: none;
   writing-mode: vertical-lr;
   direction: rtl;
   flex: 1 1 auto;
@@ -616,41 +642,48 @@ html[data-theme="dark"] {
 }
 
 .vrange::-webkit-slider-runnable-track {
-  width: 3px;
-  border-radius: 2px;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
+  width: 2px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--border);
 }
 
 .vrange::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 13px;
-  height: 9px;
-  margin-left: -6px;
-  border: 1px solid var(--accent-bright);
-  border-radius: 1px;
-  background: var(--accent);
+  width: 10px;
+  height: 10px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  transition: transform 120ms ease;
+}
+
+.vrange:hover::-webkit-slider-thumb,
+.vrange:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.2);
 }
 
 .vrange::-moz-range-track {
-  width: 3px;
-  border-radius: 2px;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
+  width: 2px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--border);
 }
 
 .vrange::-moz-range-thumb {
-  width: 13px;
-  height: 9px;
-  border: 1px solid var(--accent-bright);
-  border-radius: 1px;
-  background: var(--accent);
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-bright);
 }
 
 .vrange:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 1px solid var(--focus);
   outline-offset: 2px;
+  border-radius: 2px;
 }
 
 /* --------------------------------------------------------------------------
