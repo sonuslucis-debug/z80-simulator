@@ -383,7 +383,7 @@ body {
 
 .chip__pin {
   width: 22px;
-  height: 14px;
+  height: 28px;
   background: linear-gradient(90deg, var(--surface-raised), var(--surface-sunken));
   border: 1px solid var(--border);
 }
