@@ -1358,7 +1358,6 @@
     };
     const closeAbout = () => dialog.classList.add('hidden');
     $('aboutBtn').addEventListener('click', openAbout);
-    $('aboutClose').addEventListener('click', closeAbout);
     $('aboutOk').addEventListener('click', closeAbout);
     dialog.addEventListener('click', (e) => { if (e.target === dialog) closeAbout(); });
 

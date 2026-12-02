@@ -21,15 +21,18 @@
         <span class="brand__byline">by Sonus Lucis</span>
       </div>
 
-      <div class="header-actions">
+      <div class="header-actions header-actions--files">
+        <button id="loadBtn" class="btn btn--header" type="button">Load</button>
+        <button id="saveBtn" class="btn btn--header" type="button">Save</button>
         <select id="exampleSelect" class="select select--header" aria-label="Example programs">
           <option value="">Examples…</option>
         </select>
-        <button id="loadBtn" class="btn btn--header" type="button">Load</button>
-        <button id="saveBtn" class="btn btn--header" type="button">Save</button>
+      </div>
+
+      <div class="header-actions header-actions--end">
+        <button id="themeBtn" class="btn btn--header" type="button" title="Switch between light and dark">Dark</button>
         <button id="baseBtn" class="btn btn--header" type="button" title="Numbers are shown in hexadecimal — click for decimal">Hex</button>
         <button id="aboutBtn" class="btn btn--header" type="button">About</button>
-        <button id="themeBtn" class="btn btn--header" type="button" title="Switch between light and dark">Dark</button>
       </div>
     </header>
 
@@ -218,7 +221,6 @@
     <div class="dialog">
       <div class="dialog__head">
         <span class="dialog__title" id="aboutTitle">Z80 Simulator</span>
-        <button class="btn btn--ghost btn--sm" id="aboutClose" type="button">Close</button>
       </div>
       <div class="dialog__body">
         <p class="body">
