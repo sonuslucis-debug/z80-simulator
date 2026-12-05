@@ -28,10 +28,19 @@ the desktop by [Sonus Lucis](https://github.com/sonuslucis-debug).
   fixed-width decimal.
 - Ships in light and dark themes.
 
-## Getting started
+## Download
 
-Download the portable Windows executable from the releases page and run it —
-no installation is required. The simulator can also be run from source:
+[Download the latest release](https://github.com/sonuslucis-debug/z80-simulator/releases/latest)
+— a single portable executable for Windows 10 and 11 (64-bit). No installer
+is required.
+
+> **Windows SmartScreen:** the executable is not code-signed, so the first
+> launch may show *Windows protected your PC*. Choose **More info**, then
+> **Run anyway**. The SHA-256 hash of each build is listed in its release notes.
+
+## Run from source
+
+The simulator can also be run from source:
 
 ```sh
 npm install
